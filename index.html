@@ -59,9 +59,14 @@
   .chip .kd{font-weight:500;opacity:.85}
   .k-연가{background:#d3f5dc;color:#0b5a23}
   .k-오전반차,.k-오후반차{background:#e2e1fb;color:#2c2a9c}
+  .k-병가{background:#ffdbe3;color:#8a1538}
   .k-시차{background:#ffe8c2;color:#7a4500}
   .k-기타{background:#e6e6ea;color:#3a3a3c}
   .sec{margin-top:18px}
+  .listhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+  .listhead h3{margin:0!important}
+  .ghostbtn{background:rgba(0,113,227,.1);color:var(--blue);font-weight:600;font-size:14px;padding:8px 14px}
+  .ghostbtn:hover{background:rgba(0,113,227,.16)}
   .sec h3{margin:0 0 16px;font-size:21px;font-weight:700;letter-spacing:-0.02em}
   .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
   .form button.main{padding:11px 16px;font-weight:600}
@@ -136,6 +141,7 @@
   <div class="legend">
     <span class="dot"><i style="background:var(--c-y)"></i>연가</span>
     <span class="dot"><i style="background:var(--c-h)"></i>반차</span>
+    <span class="dot"><i style="background:#ff2d55"></i>병가</span>
     <span class="dot"><i style="background:var(--c-t)"></i>시차</span>
     <span class="dot"><i style="background:var(--c-e)"></i>기타</span>
     <span class="dot"><span class="cnt full">2/2</span>마감</span>
@@ -149,17 +155,20 @@
     <div class="form">
       <div><label for="fName">이름</label><input id="fName" list="nameList" maxlength="20" placeholder="본인 이름"><datalist id="nameList"></datalist></div>
       <div><label for="fKind">종류</label>
-        <select id="fKind"><option>연가</option><option>오전반차</option><option>오후반차</option><option>시차</option><option>기타</option></select></div>
+        <select id="fKind"><option>연가</option><option>오전반차</option><option>오후반차</option><option>병가</option><option>시차</option><option>기타</option></select></div>
       <div><label for="fStart">시작일</label><input type="date" id="fStart"></div>
       <div><label for="fEnd">끝나는 날</label><input type="date" id="fEnd"></div>
-      <div id="noteBox" class="hide"><label for="fNote">시간</label><input id="fNote" maxlength="20" placeholder="14~16시"></div>
+      <div id="noteBox" class="hide"><label for="fNote" id="noteLabel">시간</label><input id="fNote" maxlength="20" placeholder="14~16시"></div>
       <div><button class="main" id="addBtn" style="width:100%">등록</button></div>
     </div>
     <div class="msg" id="addMsg"></div>
   </div>
 
   <div class="card sec">
-    <h3 id="listTitle">이번 달 휴가 목록</h3>
+    <div class="listhead">
+      <h3 id="listTitle">이번 달 휴가 목록</h3>
+      <button id="csvBtn" class="ghostbtn">&#8595; 전체 기록 엑셀로 받기</button>
+    </div>
     <table class="list" id="list"></table>
   </div>
   <p class="foot">공식 휴가 신청은 복무 시스템에서 하세요. 이 판은 팀 안에서 일정을 보는 용도입니다. · <a href="#" id="logoutBtn">잠그기</a></p>
@@ -188,7 +197,7 @@
   const addDays = (d,n) => { const x=new Date(d); x.setDate(x.getDate()+n); return x; };
   const isWorkday = d => d.getDay()!==0 && d.getDay()!==6 && !HOL[ymd(d)];
   const md = s => { const d=parse(s); return (d.getMonth()+1)+'/'+d.getDate(); };
-  const kindShort = k => ({'연가':'연가','오전반차':'오전','오후반차':'오후','시차':'시차','기타':'기타'})[k]||k;
+  const kindShort = k => ({'연가':'연가','오전반차':'오전','오후반차':'오후','병가':'병가','시차':'시차','기타':'기타'})[k]||k;
 
   // ---------- 저장 공간 연결 ----------
   async function rpc(fn, args){
@@ -281,7 +290,7 @@
         items.forEach(x=>{
           const c=document.createElement('span'); c.className='chip k-'+x.kind;
           const nm=document.createTextNode(x.name+' ');
-          const kd=document.createElement('span'); kd.className='kd'; kd.textContent=kindShort(x.kind)+(x.note?' '+x.note:'');
+          const kd=document.createElement('span'); kd.className='kd'; kd.textContent=(x.kind==='기타'&&x.note)?x.note:kindShort(x.kind)+(x.note?' '+x.note:'');
           c.appendChild(nm); c.appendChild(kd);
           c.title=x.name+' '+x.kind+(x.note?' ('+x.note+')':'')+' '+md(x.start_date)+(x.end_date!==x.start_date?'~'+md(x.end_date):'');
           c.onclick=()=>removeLeave(x);
@@ -336,7 +345,8 @@
   async function addLeave(){
     const name=$('fName').value.trim(), kind=$('fKind').value;
     const s=$('fStart').value, en=$('fEnd').value || s;
-    const note=kind==='시차' ? $('fNote').value.trim() : '';
+    const note=(kind==='시차'||kind==='기타') ? $('fNote').value.trim() : '';
+    if (kind==='기타' && !note) return showMsg('기타는 사유를 적어 주세요. (예: 교육, 출장)','err');
     if (!name) return showMsg('이름을 적어 주세요.','err');
     if (!s) return showMsg('시작일을 골라 주세요.','err');
     if (en < s) return showMsg('끝나는 날이 시작일보다 빠릅니다.','err');
@@ -378,6 +388,30 @@
     catch(e){ if (e.message==='PW') return lock(); showMsg(errText(e),'err'); }
   }
 
+  // ---------- 엑셀(CSV)로 전체 기록 받기 ----------
+  async function downloadCsv(){
+    const btn=$('csvBtn'); btn.disabled=true; const old=btn.textContent; btn.textContent='준비 중…';
+    try{
+      const all=(await rpc('leave_list',{pw:PW,p_from:'2000-01-01',p_to:'2100-12-31'})||[])
+        .slice().sort((a,b)=>a.start_date<b.start_date?-1:a.start_date>b.start_date?1:a.name.localeCompare(b.name));
+      const q=v=>{ v=String(v==null?'':v); if(/^[=+\-@]/.test(v)) v="'"+v; return '"'+v.replace(/"/g,'""')+'"'; };
+      const rows=[['시작일','끝나는 날','이름','종류','시간·사유','근무일 수']];
+      all.forEach(x=>{
+        let n=0; for(let d=parse(x.start_date); d<=parse(x.end_date); d=addDays(d,1)) if(isWorkday(d)) n++;
+        const days = (x.kind==='오전반차'||x.kind==='오후반차') ? n*0.5 : n;
+        rows.push([x.start_date,x.end_date,x.name,x.kind,x.note||'',x.kind==='시차'?'':days]);
+      });
+      const csv='\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+      const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+      const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+      a.download='민원팀캘린더_휴가기록_'+ymd(new Date()).replace(/-/g,'')+'.csv';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+      showMsg('휴가 기록 '+all.length+'건을 내려받았습니다.','ok');
+    }catch(e){ if (e.message==='PW') return lock(); showMsg(errText(e),'err'); }
+    finally{ btn.disabled=false; btn.textContent=old; }
+  }
+
   // ---------- 잠금 ----------
   function lock(msg){
     PW=null; store.del('leave_pw');
@@ -406,13 +440,17 @@
   $('fStart').onchange = ()=>{ if (!$('fEnd').value || $('fEnd').value < $('fStart').value) $('fEnd').value=$('fStart').value; };
   $('fKind').onchange = ()=>{
     const k=$('fKind').value;
-    $('noteBox').classList.toggle('hide', k!=='시차');
-    if (k!=='연가' && k!=='기타') $('fEnd').value=$('fStart').value;
+    $('noteBox').classList.toggle('hide', k!=='시차' && k!=='기타');
+    $('noteLabel').textContent = k==='기타' ? '사유' : '시간';
+    $('fNote').placeholder = k==='기타' ? '교육, 출장 등' : '14~16시';
+    $('fNote').value='';
+    if (k!=='연가' && k!=='기타' && k!=='병가') $('fEnd').value=$('fStart').value;
   };
   $('prevBtn').onclick=()=>{ view.setMonth(view.getMonth()-1); load(); };
   $('nextBtn').onclick=()=>{ view.setMonth(view.getMonth()+1); load(); };
   $('todayBtn').onclick=()=>{ view=new Date(); view.setDate(1); load(); };
   $('addBtn').onclick=addLeave;
+  $('csvBtn').onclick=downloadCsv;
   $('pwBtn').onclick=()=>{ const p=$('pwIn').value; if(!p){ $('pwMsg').textContent='비밀번호를 입력하세요.'; return; } tryLogin(p,$('pwKeep').checked); };
   $('pwIn').addEventListener('keydown',e=>{ if(e.key==='Enter') $('pwBtn').click(); });
   $('pwIn').addEventListener('input',()=>{ $('pwMsg').textContent=''; });
