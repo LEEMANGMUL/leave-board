@@ -4,98 +4,145 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>휴가판</title>
+<title>민원팀 캘린더</title>
 <script src="config.js"></script>
 <script src="holidays.js"></script>
 <style>
-  :root{--bd:#e3e3e3;--tx:#1f1f1f;--sub:#6b6b6b;--red:#c62828;--blue:#1e5fa8;
-        --y-bg:#e1f5ee;--y-tx:#085041;--h-bg:#eeedfe;--h-tx:#3c3489;--t-bg:#faeeda;--t-tx:#633806;--e-bg:#efefef;--e-tx:#444;}
+  :root{
+    --bg:#f5f5f7;--card:#ffffff;--tx:#1d1d1f;--sub:#48484a;--line:#e5e5ea;--fill:#f2f2f7;
+    --blue:#0071e3;--blue-h:#0077ed;--red:#ff3b30;--orange:#ff9f0a;
+    --c-y:#34c759;--c-h:#5e5ce6;--c-t:#ff9f0a;--c-e:#8e8e93;
+  }
   *{box-sizing:border-box}
-  body{margin:0;font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif;color:var(--tx);background:#f6f6f4}
-  .wrap{max-width:980px;margin:0 auto;padding:16px}
-  .card{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:16px}
-  button{font:inherit;padding:7px 14px;border:1px solid #bdbdbd;background:#fff;border-radius:8px;cursor:pointer}
-  button:hover{background:#f2f2f2}
-  button.main{background:#1f1f1f;color:#fff;border-color:#1f1f1f}
-  input,select{font:inherit;padding:7px 8px;border:1px solid #bdbdbd;border-radius:8px;width:100%;background:#fff}
-  label{font-size:13px;color:var(--sub);display:block}
-  .top{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-  .title{font-size:20px;font-weight:bold}
-  .nav{display:flex;align-items:center;gap:8px}
-  .nav b{min-width:120px;text-align:center;font-size:17px}
-  .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--sub);margin-bottom:8px;align-items:center}
-  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid var(--bd);border-left:1px solid var(--bd);background:#fff}
-  .hd{text-align:center;font-size:13px;padding:6px 0;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);color:var(--sub)}
-  .c{min-height:92px;border-right:1px solid var(--bd);border-bottom:1px solid var(--bd);padding:4px;font-size:12px;position:relative}
-  .c.out{background:#fafafa}
-  .c.today{background:#fffbea}
-  .c.full{box-shadow:inset 0 0 0 2px #e0a100}
-  .c.over{box-shadow:inset 0 0 0 2px var(--red)}
-  .dn{display:flex;justify-content:space-between;align-items:center}
-  .sun,.hol{color:var(--red)} .sat{color:var(--blue)}
-  .hname{font-size:11px;color:var(--red);display:block}
-  .cnt{font-size:11px;border-radius:4px;padding:0 4px}
-  .cnt.full{background:#faeeda;color:#633806} .cnt.over{background:#fcebeb;color:var(--red)}
-  .chip{display:block;border-radius:4px;padding:1px 5px;margin-top:3px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-  .k-연가{background:var(--y-bg);color:var(--y-tx)}
-  .k-오전반차,.k-오후반차{background:var(--h-bg);color:var(--h-tx)}
-  .k-시차{background:var(--t-bg);color:var(--t-tx)}
-  .k-기타{background:var(--e-bg);color:var(--e-tx)}
-  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;align-items:end}
-  .msg{font-size:13px;margin-top:10px;min-height:18px}
-  .msg.err{color:var(--red)} .msg.ok{color:#2e7d32} .msg.warn{color:#8a5a00}
-  .list{width:100%;border-collapse:collapse;font-size:14px}
-  .list td{padding:7px 4px;border-bottom:1px solid #eee}
-  .banner{background:#fff4d6;border:1px solid #f0d58a;color:#6b4e00;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:12px}
-  .lock{max-width:360px;margin:80px auto}
-  .hide{display:none}
-  .sec{margin-top:16px}
-  .sec h3{margin:0 0 10px;font-size:16px}
+  body{margin:0;background:var(--bg);color:var(--tx);
+       font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Malgun Gothic","맑은 고딕",sans-serif;
+       -webkit-font-smoothing:antialiased;letter-spacing:-0.01em}
+  .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 40px}
+  .hide{display:none!important}
+  button{font:inherit;cursor:pointer;border:0;border-radius:980px;padding:8px 16px;background:var(--fill);color:var(--tx);transition:background .15s,transform .1s}
+  button:hover{background:#e8e8ed} button:active{transform:scale(.97)}
+  button.main{background:var(--blue);color:#fff} button.main:hover{background:var(--blue-h)}
+  button:disabled{opacity:.5}
+  input,select{font:inherit;font-size:16px;width:100%;padding:11px 12px;border:1px solid transparent;border-radius:12px;background:var(--fill);color:var(--tx);outline:none;transition:border .15s,box-shadow .15s}
+  input:focus,select:focus{background:#fff;border-color:var(--blue);box-shadow:0 0 0 4px rgba(0,113,227,.15)}
+  label{display:block;font-size:14px;font-weight:700;color:var(--sub);margin:0 0 6px 2px}
+  .card{background:var(--card);border-radius:22px;padding:22px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.05)}
+  .eyebrow{font-size:15px;font-weight:600;color:var(--sub);margin:0 0 2px}
+  .top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:18px}
+  .title{font-size:34px;font-weight:700;letter-spacing:-0.03em;line-height:1.1}
+  .nav{display:flex;align-items:center;gap:6px;background:var(--card);padding:5px;border-radius:980px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+  .nav button{background:transparent;padding:7px 12px;font-size:15px}
+  .nav button:hover{background:var(--fill)}
+  .nav b{min-width:124px;text-align:center;font-size:18px;font-weight:700}
+  .nav #todayBtn{background:var(--fill);font-weight:600;font-size:14px}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;font-weight:500;color:var(--sub);margin:0 4px 12px;align-items:center}
+  .dot{display:inline-flex;align-items:center;gap:6px}
+  .dot i{width:11px;height:11px;border-radius:50%;display:inline-block}
+  .calcard{padding:8px 8px 4px;overflow:hidden}
+  .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+  .hd{text-align:center;font-size:14px;font-weight:700;color:var(--sub);padding:10px 0 8px}
+  .c{min-height:112px;border-top:1px solid #d8d8dd;padding:6px 5px;font-size:13px;position:relative}
+  .c.out>*{opacity:.35}
+  .c.full{background:rgba(255,159,10,.12)}
+  .c.over{background:rgba(255,59,48,.11)}
+  .dn{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+  .dn>span:first-child{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:16px;font-weight:600}
+  .c.today .dn>span:first-child{background:var(--red);color:#fff!important;font-weight:700}
+  .sun,.hol{color:var(--red)} .sat{color:#0a84ff}
+  .hname{font-size:12.5px;color:var(--red);display:block;padding-left:4px;font-weight:700}
+  .cnt{font-size:12px;font-weight:800;border-radius:980px;padding:2px 7px}
+  .cnt.full{background:rgba(255,159,10,.18);color:#a05a00}
+  .cnt.over{background:var(--red);color:#fff}
+  .chip{display:block;position:relative;border-radius:7px;padding:4px 6px 4px 11px;margin-top:4px;font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;transition:filter .15s}
+  .chip::before{content:"";position:absolute;left:3px;top:4px;bottom:4px;width:3px;border-radius:2px;background:currentColor}
+  .chip:hover{filter:brightness(.96)}
+  .chip .kd{font-weight:500;opacity:.85}
+  .k-연가{background:#d3f5dc;color:#0b5a23}
+  .k-오전반차,.k-오후반차{background:#e2e1fb;color:#2c2a9c}
+  .k-시차{background:#ffe8c2;color:#7a4500}
+  .k-기타{background:#e6e6ea;color:#3a3a3c}
+  .sec{margin-top:18px}
+  .sec h3{margin:0 0 16px;font-size:21px;font-weight:700;letter-spacing:-0.02em}
+  .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
+  .form button.main{padding:11px 16px;font-weight:600}
+  .msg{font-size:15px;margin-top:12px;min-height:18px;font-weight:500}
+  .msg.err{color:var(--red)} .msg.ok{color:#248a3d} .msg.warn{color:#a05a00}
+  .list{width:100%;border-collapse:collapse;font-size:16px;font-weight:500}
+  .list td{padding:12px 6px;border-top:1px solid var(--line)}
+  .list tr:first-child td{border-top:0}
+  .list td:first-child{color:var(--sub);font-variant-numeric:tabular-nums;width:120px}
+  .list .chip{margin:0}
+  .list button{padding:7px 14px;font-size:14px;font-weight:600;color:var(--red);background:transparent}
+  .list button:hover{background:rgba(255,59,48,.08)}
+  .banner{background:#fff;border-radius:14px;padding:12px 16px;font-size:14px;color:var(--sub);margin-bottom:18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .banner b{color:var(--orange)}
+  .lockbg{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+  .lock{width:100%;max-width:380px;text-align:center;padding:36px 28px}
+  .lockicon{width:72px;height:72px;border-radius:18px;margin:0 auto 18px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 20px rgba(0,0,0,.10)}
+  .li-m{font-size:12px;font-weight:600;color:var(--red);line-height:1}
+  .li-d{font-size:34px;font-weight:300;line-height:1.05;letter-spacing:-0.04em}
+  .lock .title{font-size:26px}
+  .lock p{color:var(--sub);font-size:15px;margin:8px 0 22px}
+  .keep{display:flex!important;gap:8px;align-items:center;justify-content:center;margin:14px 0 0;font-size:13px;font-weight:500}
+  .keep input{width:auto}
+  .foot{font-size:13px;color:var(--sub);text-align:center;margin-top:22px}
+  .foot a{color:var(--blue);text-decoration:none}
   @media (max-width:640px){
-    .c{min-height:70px;padding:2px}
-    .chip{font-size:10px;padding:1px 3px}
+    .wrap{padding:18px 10px 30px}
+    .title{font-size:28px}
+    .card{border-radius:18px;padding:16px}
+    .calcard{padding:4px 2px 2px}
+    .c{min-height:84px;padding:4px 2px}
+    .dn>span:first-child{width:24px;height:24px;font-size:13.5px}
+    .chip{font-size:11.5px;padding:3px 3px 3px 7px;letter-spacing:-0.04em}
+    .chip::before{left:2px;width:2px}
     .chip .kd{display:none}
-    .hname{font-size:9px}
-    .wrap{padding:8px}
+    .hname{font-size:10px;padding-left:1px}
+    .cnt{font-size:10px;padding:1px 4px}
+    .nav b{min-width:96px;font-size:15px}
   }
 </style>
 </head>
 <body>
 
 <!-- 잠금 화면 -->
-<div id="lockView" class="wrap hide">
+<div id="lockView" class="lockbg hide">
   <div class="card lock">
+    <div class="lockicon" aria-hidden="true"><span class="li-m" id="liM"></span><span class="li-d" id="liD"></span></div>
     <div class="title" id="lockTitle">휴가판</div>
-    <p style="color:var(--sub);font-size:14px">팀 비밀번호를 입력하세요.</p>
-    <input type="password" id="pwIn" autocomplete="current-password">
-    <label style="margin-top:8px;display:flex;gap:6px;align-items:center"><input type="checkbox" id="pwKeep" style="width:auto" checked> 이 기기에서 기억하기</label>
-    <button class="main" id="pwBtn" style="margin-top:12px;width:100%">들어가기</button>
+    <p>팀 비밀번호를 입력하세요.</p>
+    <input type="password" id="pwIn" autocomplete="current-password" placeholder="비밀번호" style="text-align:center">
+    <button class="main" id="pwBtn" style="margin-top:12px;width:100%;padding:12px">들어가기</button>
+    <label class="keep"><input type="checkbox" id="pwKeep" checked> 이 기기에서 기억하기</label>
     <div class="msg err" id="pwMsg"></div>
   </div>
 </div>
 
 <!-- 본 화면 -->
 <div id="mainView" class="wrap hide">
-  <div id="demoBanner" class="banner hide">체험 모드입니다. 저장 공간(Supabase)과 아직 연결되지 않아, 새로고침하면 입력한 내용이 사라집니다.</div>
+  <div id="demoBanner" class="banner hide"><b>●</b> 체험 모드입니다. 저장 공간과 연결되지 않아, 새로고침하면 입력한 내용이 사라집니다.</div>
   <div class="top">
-    <div class="title" id="teamTitle">휴가판</div>
+    <div>
+      <p class="eyebrow">팀 휴가 일정</p>
+      <div class="title" id="teamTitle">휴가판</div>
+    </div>
     <div class="nav">
-      <button id="prevBtn" aria-label="이전 달">◀</button>
+      <button id="prevBtn" aria-label="이전 달">&#8249;</button>
       <b id="monthLabel"></b>
-      <button id="nextBtn" aria-label="다음 달">▶</button>
+      <button id="nextBtn" aria-label="다음 달">&#8250;</button>
       <button id="todayBtn">오늘</button>
     </div>
   </div>
   <div class="legend">
-    <span class="chip k-연가" style="display:inline-block">연가</span>
-    <span class="chip k-오전반차" style="display:inline-block">반차</span>
-    <span class="chip k-시차" style="display:inline-block">시차</span>
-    <span class="chip k-기타" style="display:inline-block">기타</span>
-    <span><span class="cnt full">2/2</span> 마감</span>
-    <span><span class="cnt over">3/2</span> 초과</span>
-    <span>휴가 칸을 누르면 지울 수 있어요</span>
+    <span class="dot"><i style="background:var(--c-y)"></i>연가</span>
+    <span class="dot"><i style="background:var(--c-h)"></i>반차</span>
+    <span class="dot"><i style="background:var(--c-t)"></i>시차</span>
+    <span class="dot"><i style="background:var(--c-e)"></i>기타</span>
+    <span class="dot"><span class="cnt full">2/2</span>마감</span>
+    <span class="dot"><span class="cnt over">3/2</span>초과</span>
+    <span>· 휴가를 누르면 지울 수 있어요</span>
   </div>
-  <div class="cal" id="cal"></div>
+  <div class="card calcard"><div class="cal" id="cal"></div></div>
 
   <div class="card sec">
     <h3>휴가 등록</h3>
@@ -115,7 +162,7 @@
     <h3 id="listTitle">이번 달 휴가 목록</h3>
     <table class="list" id="list"></table>
   </div>
-  <p style="font-size:12px;color:var(--sub);text-align:center;margin-top:16px">공식 휴가 신청은 복무 시스템에서 하세요. 이 판은 팀 안에서 일정을 보는 용도입니다. · <a href="#" id="logoutBtn" style="color:var(--sub)">잠금</a></p>
+  <p class="foot">공식 휴가 신청은 복무 시스템에서 하세요. 이 판은 팀 안에서 일정을 보는 용도입니다. · <a href="#" id="logoutBtn">잠그기</a></p>
 </div>
 
 <script>
@@ -350,8 +397,10 @@
   }
 
   // ---------- 시작 ----------
-  document.title = CFG.TEAM_NAME || '휴가판';
-  $('teamTitle').textContent = $('lockTitle').textContent = CFG.TEAM_NAME || '휴가판';
+  (function(){ const n=new Date(); $('liM').textContent=['일','월','화','수','목','금','토'][n.getDay()]+'요일'; $('liD').textContent=n.getDate(); })();
+  const TITLE = '민원팀 캘린더';
+  document.title = TITLE;
+  $('teamTitle').textContent = $('lockTitle').textContent = TITLE;
   $('fName').value = store.get('leave_name') || '';
   $('fStart').value = $('fEnd').value = ymd(new Date());
   $('fStart').onchange = ()=>{ if (!$('fEnd').value || $('fEnd').value < $('fStart').value) $('fEnd').value=$('fStart').value; };
