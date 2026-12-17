@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>민원팀 캘린더</title>
+<title>독산1동 행정민원대 공유달력</title>
 <script src="config.js"></script>
 <script src="holidays.js"></script>
 <style>
@@ -404,7 +404,7 @@
       const csv='\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n');
       const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
       const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-      a.download='민원팀캘린더_휴가기록_'+ymd(new Date()).replace(/-/g,'')+'.csv';
+      a.download='독산1동_행정민원대_휴가기록_'+ymd(new Date()).replace(/-/g,'')+'.csv';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href),2000);
       showMsg('휴가 기록 '+all.length+'건을 내려받았습니다.','ok');
@@ -432,7 +432,7 @@
 
   // ---------- 시작 ----------
   (function(){ const n=new Date(); $('liM').textContent=['일','월','화','수','목','금','토'][n.getDay()]+'요일'; $('liD').textContent=n.getDate(); })();
-  const TITLE = '민원팀 캘린더';
+  const TITLE = '독산1동 행정민원대 공유달력';
   document.title = TITLE;
   $('teamTitle').textContent = $('lockTitle').textContent = TITLE;
   $('fName').value = store.get('leave_name') || '';
