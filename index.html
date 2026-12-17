@@ -81,6 +81,27 @@
   .bm-who b{color:#b3261e}
   .bm button{width:100%;padding:14px;font-size:17px;font-weight:700;background:var(--red);color:#fff}
   .bm button:hover{background:#e0332a}
+  .c.click{cursor:pointer;transition:background .15s}
+  .c.click:hover{background:rgba(0,113,227,.06)}
+  .c.click:hover .dn>span:first-child::after{content:"+";position:absolute;right:8px;top:8px;width:22px;height:22px;border-radius:50%;background:var(--blue);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .qa{text-align:left;padding:26px 24px 22px;animation:none}
+  .qa label{margin-top:14px}
+  .qa-sub{margin:0;font-size:14px;font-weight:700;color:var(--blue)}
+  .qa-date{font-size:28px;font-weight:800;letter-spacing:-0.03em;margin:2px 0 4px}
+  .qa-date span{font-size:18px;color:var(--sub);font-weight:600}
+  .qa-kinds{display:flex;flex-wrap:wrap;gap:8px}
+  .qa-kinds button{width:auto!important;padding:9px 14px!important;font-size:15px!important;font-weight:700!important;border:2px solid transparent;opacity:.55}
+  .qa-kinds button.on{opacity:1;border-color:currentColor}
+  .qa .qa-kinds button.k-연가{background:#d3f5dc;color:#0b5a23}
+  .qa .qa-kinds button.k-오전반차,.qa .qa-kinds button.k-오후반차{background:#e2e1fb;color:#2c2a9c}
+  .qa .qa-kinds button.k-병가{background:#ffdbe3;color:#8a1538}
+  .qa .qa-kinds button.k-시차{background:#ffe8c2;color:#7a4500}
+  .qa .qa-kinds button.k-기타{background:#e6e6ea;color:#3a3a3c}
+  .qa .qa-kinds button:hover{filter:brightness(.96)}
+  .qa-btns{display:flex;gap:10px;margin-top:18px}
+  .qa-btns button{flex:1;padding:13px!important;font-size:16px!important;font-weight:700!important}
+  .qa-btns #qaCancel{background:var(--fill);color:var(--tx)}
+  .qa-btns #qaOk{background:var(--blue);color:#fff}
   @keyframes bmfade{from{opacity:0}to{opacity:1}}
   @keyframes bmshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px) rotate(-2deg)}40%{transform:translateX(10px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
   .msg.busy{color:#b3261e;background:#fff1f0;border-radius:12px;padding:10px 14px;line-height:1.6}
@@ -160,7 +181,7 @@
     <span class="dot"><i style="background:#ff2d55"></i>병가</span>
     <span class="dot"><i style="background:var(--c-t)"></i>시차</span>
     <span class="dot"><i style="background:var(--c-e)"></i>기타</span>
-    <span>· 휴가를 누르면 지울 수 있어요</span>
+    <span>· 날짜를 누르면 등록, 휴가를 누르면 지울 수 있어요</span>
   </div>
   <div class="card calcard"><div class="cal" id="cal"></div></div>
 
@@ -311,9 +332,11 @@
           const kd=document.createElement('span'); kd.className='kd'; kd.textContent=(x.kind==='기타'&&x.note)?x.note:kindShort(x.kind)+(x.note?' '+x.note:'');
           c.appendChild(nm); c.appendChild(kd);
           c.title=x.name+' '+x.kind+(x.note?' ('+x.note+')':'')+' '+md(x.start_date)+(x.end_date!==x.start_date?'~'+md(x.end_date):'');
-          c.onclick=()=>removeLeave(x);
+          c.onclick=(ev)=>{ ev.stopPropagation(); removeLeave(x); };
           e.appendChild(c);
         });
+        e.classList.add('click'); e.title='눌러서 '+md(s)+' 휴가 등록';
+        e.onclick=()=>openQuick(s);
       } else {
         e.appendChild(dn);
       }
@@ -393,6 +416,7 @@
       }
       view=parse(s); view.setDate(1);
       await load(); loadNames();
+      return true;
     }catch(e){
       if (e.message==='PW') return lock();
       showMsg(errText(e),'err');
@@ -403,6 +427,56 @@
     if (!confirm(x.name+' '+x.kind+' '+md(x.start_date)+(x.end_date!==x.start_date?'~'+md(x.end_date):'')+'\n이 휴가를 지울까요?')) return;
     try{ await rpc('leave_delete',{pw:PW,p_id:x.id}); showMsg('지웠습니다.','ok'); await load(); }
     catch(e){ if (e.message==='PW') return lock(); showMsg(errText(e),'err'); }
+  }
+
+  // ---------- 달력 날짜 눌러서 바로 등록 ----------
+  const KINDS=['연가','오전반차','오후반차','병가','시차','기타'];
+  function openQuick(day){
+    const old=document.getElementById('qaBg'); if (old) old.remove();
+    const d=parse(day), W=['일','월','화','수','목','금','토'];
+    const bg=document.createElement('div'); bg.className='bm-bg qa-bg'; bg.id='qaBg';
+    bg.innerHTML=`<div class="bm qa" role="dialog" aria-label="휴가 등록">
+      <p class="qa-sub">휴가 등록</p>
+      <div class="qa-date">${d.getMonth()+1}월 ${d.getDate()}일 <span>${W[d.getDay()]}요일</span></div>
+      <label for="qaName">이름</label><input id="qaName" list="nameList" maxlength="20" placeholder="본인 이름">
+      <label>종류</label><div class="qa-kinds" id="qaKinds"></div>
+      <div id="qaEndBox"><label for="qaEnd">끝나는 날</label><input type="date" id="qaEnd"></div>
+      <div id="qaNoteBox" class="hide"><label for="qaNote" id="qaNoteLabel">시간</label><input id="qaNote" maxlength="20"></div>
+      <div class="msg err" id="qaMsg"></div>
+      <div class="qa-btns"><button id="qaCancel">취소</button><button class="main" id="qaOk">등록</button></div>
+    </div>`;
+    document.body.appendChild(bg);
+    let kind='연가';
+    const kinds=$('qaKinds');
+    const setKind=k=>{
+      kind=k;
+      [...kinds.children].forEach(b=>b.classList.toggle('on',b.dataset.k===k));
+      const multi=(k==='연가'||k==='병가'||k==='기타');
+      $('qaEndBox').classList.toggle('hide',!multi); if(!multi) $('qaEnd').value=day;
+      $('qaNoteBox').classList.toggle('hide',k!=='시차'&&k!=='기타');
+      $('qaNoteLabel').textContent=k==='기타'?'사유':'시간';
+      $('qaNote').placeholder=k==='기타'?'교육, 출장 등':'14~16시';
+      $('qaMsg').textContent='';
+    };
+    KINDS.forEach(k=>{ const b=document.createElement('button'); b.type='button'; b.textContent=k; b.dataset.k=k; b.className='k-'+k; b.onclick=()=>setKind(k); kinds.appendChild(b); });
+    $('qaName').value=store.get('leave_name')||$('fName').value||'';
+    $('qaEnd').value=day; $('qaEnd').min=day;
+    setKind('연가');
+    ['qaName','qaNote','qaEnd'].forEach(id=>$(id).addEventListener('input',()=>{ $('qaMsg').textContent=''; }));
+    const close=()=>{ bg.remove(); document.removeEventListener('keydown',esc); };
+    const esc=ev=>{ if(ev.key==='Escape') close(); };
+    document.addEventListener('keydown',esc);
+    bg.addEventListener('click',ev=>{ if(ev.target===bg) close(); });
+    $('qaCancel').onclick=close;
+    $('qaOk').onclick=async()=>{
+      $('fName').value=$('qaName').value; $('fKind').value=kind;
+      $('fStart').value=day; $('fEnd').value=$('qaEnd').value||day; $('fNote').value=$('qaNote').value;
+      $('qaOk').disabled=true; $('qaMsg').textContent='등록 중…';
+      const ok=await addLeave();
+      $('qaOk').disabled=false;
+      if (ok) close(); else $('qaMsg').textContent=$('addMsg').textContent;
+    };
+    setTimeout(()=>{ ($('qaName').value?$('qaOk'):$('qaName')).focus(); },50);
   }
 
   // ---------- 3명 이상 알림 창 ----------
