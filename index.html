@@ -71,6 +71,9 @@
   .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;align-items:end}
   .form button.main{padding:11px 16px;font-weight:600}
   .msg{font-size:15px;margin-top:12px;min-height:18px;font-weight:500}
+  .msg{white-space:pre-line}
+  .msg.busy{color:#b3261e;background:#fff1f0;border-radius:12px;padding:10px 14px;line-height:1.6}
+  .busy{font-size:12px;font-weight:700;color:#b3261e;background:#ffe4e1;border-radius:980px;padding:2px 8px}
   .msg.err{color:var(--red)} .msg.ok{color:#248a3d} .msg.warn{color:#a05a00}
   .list{width:100%;border-collapse:collapse;font-size:16px;font-weight:500}
   .list td{padding:12px 6px;border-top:1px solid var(--line)}
@@ -93,6 +96,7 @@
   .foot{font-size:13px;color:var(--sub);text-align:center;margin-top:22px}
   .foot a{color:var(--blue);text-decoration:none}
   @media (max-width:640px){
+    .busy{font-size:10px;padding:1px 4px}
     .wrap{padding:18px 10px 30px}
     .title{font-size:28px}
     .card{border-radius:18px;padding:16px}
@@ -144,8 +148,6 @@
     <span class="dot"><i style="background:#ff2d55"></i>병가</span>
     <span class="dot"><i style="background:var(--c-t)"></i>시차</span>
     <span class="dot"><i style="background:var(--c-e)"></i>기타</span>
-    <span class="dot"><span class="cnt full">2/2</span>마감</span>
-    <span class="dot"><span class="cnt over">3/2</span>초과</span>
     <span>· 휴가를 누르면 지울 수 있어요</span>
   </div>
   <div class="card calcard"><div class="cal" id="cal"></div></div>
@@ -180,6 +182,12 @@
   const HOL = window.KR_HOLIDAYS || {};
   const DEMO = !CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY;
   let MAX = CFG.MAX_PER_DAY || 2;
+  const BUSY = 3;   // 이 인원 이상 쉬면 멘트 표시
+  const BUSY_MSGS = [
+    '창구에 남은 우리, 서로 의지하며 버텨 볼게요… 🫂',
+    '번호표가 우리를 부릅니다… 살려 주세요 🙋‍♀️🙋‍♂️',
+    '남은 자들의 비명이 들리시나요…? 😱'
+  ];
   let PW = null;
   let view = new Date(); view.setDate(1);
   let leaves = [];
@@ -247,7 +255,7 @@
           if (d.getDay()===0||d.getDay()===6) continue;
           const s=ymd(d);
           const n=new Set(demoData.filter(x=>x.start_date<=s&&x.end_date>=s&&x.name!==a.p_name).map(x=>x.name)).size;
-          if (n>=MAX) return Promise.reject(new Error('day_full:'+s));
+
         }
       }
       demoData.push({id:++demoId,name:a.p_name.trim(),kind:a.p_kind,start_date:a.p_start,end_date:a.p_end,note:a.p_note||null});
@@ -280,11 +288,9 @@
       dn.appendChild(num);
       if (isWorkday(d)){
         const items=onDay(leaves,s,null);
-        const people=new Set(items.map(x=>x.name)).size;
-        if (people>=MAX){
-          const c=document.createElement('span'); c.className='cnt '+(people>MAX?'over':'full');
-          c.textContent=people+'/'+MAX; dn.appendChild(c);
-          e.classList.add(people>MAX?'over':'full');
+        if (new Set(items.map(x=>x.name)).size>=BUSY){
+          const bz=document.createElement('span'); bz.className='busy'; bz.textContent='😱 '+new Set(items.map(x=>x.name)).size+'명';
+          bz.title='이날 '+new Set(items.map(x=>x.name)).size+'명이 휴가예요. 남은 분들이 고생해요…'; dn.appendChild(bz);
         }
         e.appendChild(dn);
         items.forEach(x=>{
@@ -354,26 +360,24 @@
     let workdays=0; for (let d=parse(s); d<=parse(en); d=addDays(d,1)) if (isWorkday(d)) workdays++;
     if (!workdays) return showMsg('고른 기간이 모두 주말이나 공휴일입니다.','err');
 
-    $('addBtn').disabled=true; showMsg('확인 중…');
+    $('addBtn').disabled=true; showMsg('등록 중…');
     try{
-      const near = await rpc('leave_list',{pw:PW,p_from:s,p_to:en}) || [];
-      const fullDays=[];
-      for (let d=parse(s); d<=parse(en); d=addDays(d,1)){
-        if (!isWorkday(d)) continue;
-        const ds=ymd(d), others=[...new Set(onDay(near,ds,name).map(x=>x.name))];
-        if (others.length>=MAX) fullDays.push(md(ds)+'('+others.join(', ')+')');
-      }
-      if (fullDays.length){
-        if (kind==='연가'){
-          showMsg(fullDays.join(', ')+' — 이미 '+MAX+'명이 쉽니다. 연가는 하루 최대 '+MAX+'명까지만 등록할 수 있습니다.','err');
-          return;
-        }
-        const ok=confirm('주의: '+fullDays.join(', ')+'\n이 날은 이미 '+MAX+'명이 쉽니다.\n\n반차·시차는 시간이 겹치지 않으면 쓸 수 있으니, 시간을 확인한 뒤 등록하세요.\n그래도 등록할까요?');
-        if (!ok){ showMsg('등록을 취소했습니다.'); return; }
-      }
       await rpc('leave_add',{pw:PW,p_name:name,p_kind:kind,p_start:s,p_end:en,p_note:note||null});
       store.set('leave_name',name);
-      showMsg(name+' '+kind+' '+md(s)+(en!==s?'~'+md(en):'')+' 등록했습니다.'+(fullDays.length?' (인원 초과 경고 있음)':''), fullDays.length?'warn':'ok');
+      let busy=[];
+      try{
+        const near = await rpc('leave_list',{pw:PW,p_from:s,p_to:en}) || [];
+        for (let d=parse(s); d<=parse(en); d=addDays(d,1)){
+          if (!isWorkday(d)) continue;
+          const ds=ymd(d); if (new Set(onDay(near,ds,null).map(x=>x.name)).size>=BUSY) busy.push(md(ds));
+        }
+      }catch(e){}
+      if (busy.length){
+        const line=BUSY_MSGS[Math.floor(Math.random()*BUSY_MSGS.length)];
+        showMsg(name+' '+kind+' '+md(s)+(en!==s?'~'+md(en):'')+' 등록했습니다.\n'+busy.join(', ')+' 휴가 '+BUSY+'명 이상! '+line,'busy');
+      } else {
+        showMsg(name+' '+kind+' '+md(s)+(en!==s?'~'+md(en):'')+' 등록했습니다.','ok');
+      }
       view=parse(s); view.setDate(1);
       await load(); loadNames();
     }catch(e){
