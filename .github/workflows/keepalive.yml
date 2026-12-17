@@ -1,0 +1,41 @@
+name: keepalive
+
+on:
+  schedule:
+    - cron: "0 0 */3 * *"   # 사흘마다 오전 9시(한국 시간)
+  workflow_dispatch:         # 직접 눌러서 시험 실행
+
+permissions:
+  contents: write
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Supabase 깨우기
+        run: |
+          URL=$(grep -oP 'SUPABASE_URL:\s*"\K[^"]+' config.js || true)
+          KEY=$(grep -oP 'SUPABASE_ANON_KEY:\s*"\K[^"]+' config.js || true)
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "config.js 에 주소나 키가 비어 있습니다"; exit 1; fi
+          AUTH=()
+          if [[ "$KEY" == eyJ* ]]; then AUTH=(-H "Authorization: Bearer $KEY"); fi
+          CODE=$(curl -s -o out.txt -w '%{http_code}' -X POST "${URL%/}/rest/v1/rpc/leave_check" \
+            -H "apikey: $KEY" "${AUTH[@]}" -H "Content-Type: application/json" \
+            -d '{"pw":"keepalive-ping"}')
+          cat out.txt; echo; echo "HTTP $CODE"
+          # 비밀번호가 틀렸다는 답이 오면 = 저장 공간이 깨어 있음
+          grep -q wrong_password out.txt
+
+      - name: 깃허브 활동 남기기 (매달 1일)
+        run: |
+          if [ "$(date -u +%d)" = "01" ]; then
+            date -u > keepalive.txt
+            git config user.name "keepalive-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add keepalive.txt
+            git commit -m "keepalive" && git push
+          else
+            echo "오늘은 1일이 아니라 건너뜀"
+          fi
