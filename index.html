@@ -16,7 +16,7 @@
   *{box-sizing:border-box}
   body{margin:0;background:var(--bg);color:var(--tx);
        font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Apple SD Gothic Neo","Pretendard","Malgun Gothic","맑은 고딕",sans-serif;
-       -webkit-font-smoothing:antialiased;letter-spacing:-0.01em}
+       -webkit-font-smoothing:antialiased;letter-spacing:-0.01em;word-break:keep-all}
   .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 40px}
   .hide{display:none!important}
   button{font:inherit;cursor:pointer;border:0;border-radius:980px;padding:8px 16px;background:var(--fill);color:var(--tx);transition:background .15s,transform .1s}
@@ -72,6 +72,17 @@
   .form button.main{padding:11px 16px;font-weight:600}
   .msg{font-size:15px;margin-top:12px;min-height:18px;font-weight:500}
   .msg{white-space:pre-line}
+  .bm-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:20px;animation:bmfade .2s ease}
+  .bm{background:#fff;border-radius:28px;max-width:440px;width:100%;padding:34px 28px 26px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3);animation:bmshake .6s ease .15s}
+  .bm-emoji{font-size:76px;line-height:1;margin-bottom:12px}
+  .bm-tag{display:inline-block;background:var(--red);color:#fff;font-weight:800;font-size:15px;border-radius:980px;padding:5px 14px;margin-bottom:14px}
+  .bm-line{font-size:24px;font-weight:800;line-height:1.4;letter-spacing:-0.03em;color:#1d1d1f;margin:0 0 12px}
+  .bm-who{font-size:15px;color:var(--sub);margin:0 0 22px;line-height:1.6}
+  .bm-who b{color:#b3261e}
+  .bm button{width:100%;padding:14px;font-size:17px;font-weight:700;background:var(--red);color:#fff}
+  .bm button:hover{background:#e0332a}
+  @keyframes bmfade{from{opacity:0}to{opacity:1}}
+  @keyframes bmshake{0%,100%{transform:translateX(0)}20%{transform:translateX(-10px) rotate(-2deg)}40%{transform:translateX(10px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
   .msg.busy{color:#b3261e;background:#fff1f0;border-radius:12px;padding:10px 14px;line-height:1.6}
   .busy{font-size:12px;font-weight:700;color:#b3261e;background:#ffe4e1;border-radius:980px;padding:2px 8px}
   .msg.err{color:var(--red)} .msg.ok{color:#248a3d} .msg.warn{color:#a05a00}
@@ -80,6 +91,7 @@
   .list tr:first-child td{border-top:0}
   .list td:first-child{color:var(--sub);font-variant-numeric:tabular-nums;width:120px}
   .list .chip{margin:0}
+  .list td:nth-child(2),.list td:nth-child(4),.list td:first-child{white-space:nowrap}
   .list button{padding:7px 14px;font-size:14px;font-weight:600;color:var(--red);background:transparent}
   .list button:hover{background:rgba(255,59,48,.08)}
   .banner{background:#fff;border-radius:14px;padding:12px 16px;font-size:14px;color:var(--sub);margin-bottom:18px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
@@ -369,12 +381,13 @@
         const near = await rpc('leave_list',{pw:PW,p_from:s,p_to:en}) || [];
         for (let d=parse(s); d<=parse(en); d=addDays(d,1)){
           if (!isWorkday(d)) continue;
-          const ds=ymd(d); if (new Set(onDay(near,ds,null).map(x=>x.name)).size>=BUSY) busy.push(md(ds));
+          const ds=ymd(d), who=[...new Set(onDay(near,ds,null).map(x=>x.name))]; if (who.length>=BUSY) busy.push({d:md(ds),who});
         }
       }catch(e){}
       if (busy.length){
         const line=BUSY_MSGS[Math.floor(Math.random()*BUSY_MSGS.length)];
-        showMsg(name+' '+kind+' '+md(s)+(en!==s?'~'+md(en):'')+' 등록했습니다.\n'+busy.join(', ')+' 휴가 '+BUSY+'명 이상! '+line,'busy');
+        showMsg(name+' '+kind+' '+md(s)+(en!==s?'~'+md(en):'')+' 등록했습니다.\n'+busy.map(b=>b.d).join(', ')+' 휴가 '+BUSY+'명 이상! '+line,'busy');
+        showBusy(busy, line);
       } else {
         showMsg(name+' '+kind+' '+md(s)+(en!==s?'~'+md(en):'')+' 등록했습니다.','ok');
       }
@@ -390,6 +403,23 @@
     if (!confirm(x.name+' '+x.kind+' '+md(x.start_date)+(x.end_date!==x.start_date?'~'+md(x.end_date):'')+'\n이 휴가를 지울까요?')) return;
     try{ await rpc('leave_delete',{pw:PW,p_id:x.id}); showMsg('지웠습니다.','ok'); await load(); }
     catch(e){ if (e.message==='PW') return lock(); showMsg(errText(e),'err'); }
+  }
+
+  // ---------- 3명 이상 알림 창 ----------
+  function showBusy(busy, line){
+    const old=document.getElementById('bmBg'); if (old) old.remove();
+    const emo=line.match(/(\p{Extended_Pictographic}[\u200d\p{Extended_Pictographic}\uFE0F]*)+\s*$/u);
+    const bg=document.createElement('div'); bg.className='bm-bg'; bg.id='bmBg';
+    const box=document.createElement('div'); box.className='bm'; box.setAttribute('role','alertdialog');
+    const e1=document.createElement('div'); e1.className='bm-emoji'; e1.textContent=emo?emo[0].trim():'😱';
+    const tag=document.createElement('div'); tag.className='bm-tag';
+    tag.textContent=busy[0].d+(busy.length>1?' 외 '+(busy.length-1)+'일':'')+' 휴가 '+busy[0].who.length+'명!';
+    const p1=document.createElement('p'); p1.className='bm-line'; p1.textContent=emo?line.slice(0,emo.index).trim():line;
+    const p2=document.createElement('p'); p2.className='bm-who';
+    p2.append('함께 쉬는 사람: '); const b=document.createElement('b'); b.textContent=busy[0].who.join(', '); p2.appendChild(b);
+    const btn=document.createElement('button'); btn.textContent='미안해요… 🙏';
+    btn.onclick=()=>bg.remove();
+    box.append(e1,tag,p1,p2,btn); bg.appendChild(box); document.body.appendChild(bg); btn.focus();
   }
 
   // ---------- 엑셀(CSV)로 전체 기록 받기 ----------
